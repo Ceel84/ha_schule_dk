@@ -100,7 +100,7 @@ Danach ist die Einrichtung fertig. Für jedes gewählte Kind entsteht ein Sensor
 
 Jedes Kind bekommt einen Sensor mit dem Namen
 `Stundenplan <Name> (Aktuelle Woche)`, zum Beispiel
-`Stundenplan Ben Elias (Aktuelle Woche)`.
+`Stundenplan Max Mustermann (Aktuelle Woche)`.
 
 - **Zustand:** `aktualisiert`
 - **Icon:** `mdi:calendar-clock`
@@ -110,7 +110,7 @@ Jedes Kind bekommt einen Sensor mit dem Namen
 
 | Attribut | Bedeutung |
 | --- | --- |
-| `kind` | Anzeigename des Kindes, z. B. `Ben Elias` |
+| `kind` | Anzeigename des Kindes, z. B. `Max Mustermann` |
 | `schule` | Name der Schule aus dem Portal |
 | `rows` | Liste der Schulstunden der aktuellen Woche |
 | `last_update` | Zeitpunkt des letzten Abrufs, z. B. `2026-12-16 14:55:13.856200` |
@@ -133,8 +133,8 @@ getrennt durch einen Zeilenumbruch. Eine leere Zelle bedeutet: keine Stunde.
 Beispiel für einen Sensor:
 
 ```yaml
-kind: Ben Elias
-schule: Alstergymnasium
+kind: Max Mustermann
+schule: Beispielschule
 rows:
   - time: "1."
     start: "07:40"
@@ -142,7 +142,7 @@ rows:
     cells:
       - "!---!"
       - ""
-      - "WP\n107\nHk"
+      - "Mathe\n204\nMü"
       - ""
       - ""
     subject_changes: {}
