@@ -2,3 +2,4 @@
 .cloud-attachments/
 __pycache__/
 *.pyc
+.release.json

@@ -1,5 +1,0 @@
-{
-  "tag_name": "v1.1.0",
-  "name": "v1.1.0",
-  "body": "Neue Funktion: nächste Woche.\n\n- Der Abruf lädt jetzt die aktuelle Woche (offset=0) und die nächste Woche (offset=1).\n- Pro Kind gibt es einen zweiten Sensor: Stundenplan <Name> (Nächste Woche).\n- Die Attribute sind gleich: kind, schule, rows, last_update."
-}
