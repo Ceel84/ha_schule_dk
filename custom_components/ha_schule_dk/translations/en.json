@@ -1,0 +1,63 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "schule.dk login",
+        "description": "Select your school and log in with your schule.dk account.",
+        "data": {
+          "base_url": "School",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "children": {
+        "title": "Children",
+        "description": "Select the children to add.",
+        "data": {
+          "children": "Children"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renew schule.dk login",
+        "description": "The login expired or the credentials changed. Log in again.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Login failed. Check username and password.",
+      "cannot_connect": "Connection to schule.dk failed. Check the school and your network.",
+      "cannot_load_schools": "The school list from schule.dk could not be loaded. Check your network and try again.",
+      "invalid_school": "Select a school from the list.",
+      "cannot_load_children": "The children could not be loaded. Check your network and try again.",
+      "no_children_found": "No children were found in this account. Use a parent account.",
+      "two_factor": "Two-factor login is enabled for this account. The integration cannot complete it. Disable it or use an account without it.",
+      "no_children": "Select at least one child.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "The login was renewed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edit children",
+        "description": "Select the children to add.",
+        "data": {
+          "children": "Children"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Login failed. Check username and password.",
+      "cannot_load_children": "The children could not be loaded. Check your network and try again.",
+      "no_children_found": "No children were found in this account. Use a parent account.",
+      "two_factor": "Two-factor login is enabled for this account. The integration cannot complete it. Disable it or use an account without it.",
+      "no_children": "Select at least one child."
+    }
+  }
+}

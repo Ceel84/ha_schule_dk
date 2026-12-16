@@ -1,0 +1,63 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "schule.dk Zugang",
+        "description": "Wähle deine Schule aus und melde dich mit deinem schule.dk Zugang an.",
+        "data": {
+          "base_url": "Schule",
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      },
+      "children": {
+        "title": "Kinder",
+        "description": "Wähle die Kinder aus, die hinzugefügt werden sollen.",
+        "data": {
+          "children": "Kinder"
+        }
+      },
+      "reauth_confirm": {
+        "title": "schule.dk Anmeldung erneuern",
+        "description": "Die Anmeldung ist abgelaufen oder die Zugangsdaten haben sich geändert. Melde dich erneut an.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Benutzername und Passwort.",
+      "cannot_connect": "Verbindung zu schule.dk fehlgeschlagen. Prüfe die Schule und dein Netzwerk.",
+      "cannot_load_schools": "Die Schulliste von schule.dk konnte nicht geladen werden. Prüfe dein Netzwerk und versuche es erneut.",
+      "invalid_school": "Wähle eine Schule aus der Liste.",
+      "cannot_load_children": "Die Kinder konnten nicht geladen werden. Prüfe dein Netzwerk und versuche es erneut.",
+      "no_children_found": "In diesem Konto wurden keine Kinder gefunden. Nutze ein Eltern-Konto.",
+      "two_factor": "Für dieses Konto ist die Zwei-Faktor-Anmeldung aktiv. Die Integration kann sie nicht abschließen. Schalte sie ab oder nutze ein Konto ohne sie.",
+      "no_children": "Wähle mindestens ein Kind aus.",
+      "unknown": "Unerwarteter Fehler."
+    },
+    "abort": {
+      "already_configured": "Dieser Zugang ist bereits eingerichtet.",
+      "reauth_successful": "Die Anmeldung wurde erneuert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kinder bearbeiten",
+        "description": "Wähle die Kinder aus, die hinzugefügt werden sollen.",
+        "data": {
+          "children": "Kinder"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Benutzername und Passwort.",
+      "cannot_load_children": "Die Kinder konnten nicht geladen werden. Prüfe dein Netzwerk und versuche es erneut.",
+      "no_children_found": "In diesem Konto wurden keine Kinder gefunden. Nutze ein Eltern-Konto.",
+      "two_factor": "Für dieses Konto ist die Zwei-Faktor-Anmeldung aktiv. Die Integration kann sie nicht abschließen. Schalte sie ab oder nutze ein Konto ohne sie.",
+      "no_children": "Wähle mindestens ein Kind aus."
+    }
+  }
+}
