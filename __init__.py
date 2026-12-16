@@ -18,6 +18,7 @@ from .const import (
     CONF_USERNAME,
 )
 from .coordinator import SchuleDkCoordinator
+from .frontend import async_register_card
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
 
@@ -42,6 +43,7 @@ async def async_setup_entry(
                     data={**entry.data, CONF_SCHOOL_NAME: school["name"]},
                 )
                 break
+    await async_register_card(hass)
     api = SchuleDkApi(
         session,
         entry.data[CONF_BASE_URL],

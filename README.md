@@ -3,8 +3,9 @@
 Home-Assistant-Integration für den Vertretungsplan von **schule.dk**.
 
 Die Integration meldet sich mit deinem schule.dk-Zugang an, lädt einmal pro Stunde den
-Stundenplan deiner Kinder und legt für jedes Kind einen Sensor mit dem Plan der
-aktuellen Woche an.
+Stundenplan deiner Kinder und legt für jedes Kind zwei Sensoren an: Plan der aktuellen
+Woche und Plan der nächsten Woche. Eine eigene Dashboard-Karte zeigt den Plan als
+Tabelle.
 
 > Inoffizielles Projekt. Es gehört nicht zu schule.dk.
 
@@ -22,6 +23,8 @@ hinzuzufügen.
 - Schule im Dialog auswählen. Die Liste kommt live von schule.dk.
 - Kinder nach dem Login aus dem Konto auswählen.
 - Zwei Sensoren pro Kind: Plan der aktuellen Woche und Plan der nächsten Woche.
+- Eigene Dashboard-Karte `schule-dk-plan-card` mit Tabelle und Einstellmöglichkeiten.
+  Die Karte wird von der Integration automatisch geladen.
 - Automatische Aktualisierung jede Stunde.
 - Anmeldung erneuern (Reauth), wenn das Passwort geändert wurde oder abgelaufen ist.
 - Kinder später bearbeiten, ohne die Integration neu einzurichten.
@@ -68,8 +71,8 @@ Home Assistant und bietet das Hinzufügen als benutzerdefiniertes Repository an.
 1. Lege den Ordner `/config/custom_components/ha_schule_dk/` an.
 2. Kopiere alle Dateien aus dem Stamm dieses Repositories hinein:
    `__init__.py`, `api.py`, `config_flow.py`, `const.py`, `coordinator.py`,
-   `manifest.json`, `plan.py`, `sensor.py`, `strings.json` und den Ordner
-   `translations/`.
+   `frontend.py`, `manifest.json`, `plan.py`, `sensor.py`, `strings.json`, den Ordner
+   `frontend/` und den Ordner `translations/`.
 3. Starte Home Assistant neu.
 4. Füge die Integration wie oben beschrieben hinzu.
 
@@ -155,6 +158,52 @@ last_update: "2026-12-16 14:55:13.856200"
 - Text zwischen Ausrufezeichen, z. B. `!Mathe 204 Mü!`, bedeutet: Änderung.
 - Ferien und Veranstaltungen stehen als Text in der Zelle.
 
+## Dashboard-Karte
+
+Die Integration bringt eine eigene Karte für das Dashboard mit. Du musst keine
+eigene Datei anlegen und keine Ressource in Home Assistant eintragen. Die Karte lädt
+sich automatisch, sobald die Integration eingerichtet ist.
+
+### Karte hinzufügen
+
+1. Öffne dein Dashboard und klicke auf **Bearbeiten**.
+2. Klicke auf **Karte hinzufügen**.
+3. Suche nach **schule.dk Stundenplan** und wähle die Karte aus.
+4. Wähle den **Sensor** eines Kindes aus, zum Beispiel
+   `sensor.stundenplan_max_mustermann_aktuelle_woche`.
+5. Stelle die Anzeige nach Wunsch ein und klicke auf **Speichern**.
+
+Wenn die Karte nach der Installation oder einem Update nicht in der Liste erscheint,
+starte Home Assistant neu und lade die Seite im Browser neu (`Strg` + `F5`).
+
+### YAML-Beispiel
+
+```yaml
+type: custom:schule-dk-plan-card
+entity: sensor.stundenplan_max_mustermann_aktuelle_woche
+title: Stundenplan Max Mustermann
+show_times: true
+compact: false
+hide_empty_days: false
+```
+
+### Einstellungen
+
+| Einstellung | Standard | Bedeutung |
+| --- | --- | --- |
+| `entity` | (Pflicht) | Sensor eines Kindes, z. B. `sensor.stundenplan_max_mustermann_aktuelle_woche` |
+| `title` | Name des Kindes | Überschrift der Karte |
+| `show_times` | `true` | Spalte mit Stunde und Uhrzeit anzeigen |
+| `compact` | `false` | Kleine Schrift und wenig Abstand |
+| `hide_empty_days` | `false` | Tage ohne Einträge in dieser Woche ausblenden |
+
+Die Karte zeigt Spalten von Montag bis Freitag und eine Zeile pro Schulstunde.
+Jede Zelle zeigt den Text aus dem Plan. Bei schmalen Bildschirmen kannst du die
+Tabelle seitlich verschieben.
+
+Wenn der Sensor nicht verfügbar ist oder keine Einträge hat, zeigt die Karte eine
+kurze Meldung.
+
 ## Kinder bearbeiten
 
 1. Öffne **Einstellungen → Geräte & Dienste**.
@@ -207,6 +256,8 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 | `config_flow.py` | Dialoge für Einrichtung, Kinder und Anmeldung |
 | `const.py` | Schlüssel, Adressen und Abfrageintervall |
 | `coordinator.py` | Stündlicher Abruf für aktuelle und nächste Woche, Fehlerbehandlung |
+| `frontend.py` | Lädt die Dashboard-Karte in Home Assistant |
+| `frontend/schule-dk-plan-card.js` | Dashboard-Karte für die Tabellenansicht |
 | `plan.py` | Umwandlung des Plans in das Format von `rows` |
 | `sensor.py` | Sensoren und Attribute |
 | `manifest.json` | Metadaten der Integration |
@@ -225,7 +276,7 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 
 ## Version
 
-Aktuelle Version: **1.1.0**
+Aktuelle Version: **1.2.0**
 
 Die Version folgt dem Schema `MAJOR.MINOR.PATCH`:
 

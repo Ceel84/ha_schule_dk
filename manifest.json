@@ -3,9 +3,13 @@
   "name": "ha_schule_dk",
   "codeowners": [],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
   "documentation": "https://github.com/Ceel84/ha_schule_dk",
   "issue_tracker": "https://github.com/Ceel84/ha_schule_dk/issues",
   "iot_class": "cloud_polling",
   "requirements": [],
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

@@ -19,3 +19,7 @@ CONF_PASSWORD = "password"
 CONF_CHILDREN = "children"
 
 STATE_UPDATED = "aktualisiert"
+
+# Dashboard card served by the integration.
+CARD_STATIC_PATH = f"/{DOMAIN}/frontend"
+CARD_URL_PATH = f"{CARD_STATIC_PATH}/schule-dk-plan-card.js"
