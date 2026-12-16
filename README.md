@@ -224,4 +224,10 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 
 ## Version
 
-Aktuelle Version: **1.5.1**
+Aktuelle Version: **1.0.0**
+
+Die Version folgt dem Schema `MAJOR.MINOR.PATCH`:
+
+- `PATCH` (z. B. 1.0.0 → 1.0.1): Fehlerbehebungen und kleine Änderungen.
+- `MINOR` (z. B. 1.0.0 → 1.1.0): neue Funktionen, weiterhin kompatibel.
+- `MAJOR` (z. B. 1.0.0 → 2.0.0): große Änderungen, die nicht kompatibel sind.
