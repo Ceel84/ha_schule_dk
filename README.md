@@ -1,0 +1,201 @@
+# ha_schule_dk
+
+Home-Assistant-Integration für den Vertretungsplan von **schule.dk**.
+
+Die Integration meldet sich mit deinem schule.dk-Zugang an, lädt einmal pro Stunde den
+Stundenplan deiner Kinder und legt für jedes Kind einen Sensor mit dem Plan der
+aktuellen Woche an.
+
+> Inoffizielles Projekt. Es gehört nicht zu schule.dk.
+
+## Funktionen
+
+- Anmeldung mit Benutzername und Passwort über den HA-Dialog (keine Zugangsdaten in
+  `secrets.yaml` oder in der Konfiguration).
+- Schule im Dialog auswählen. Die Liste kommt live von schule.dk.
+- Kinder nach dem Login aus dem Konto auswählen.
+- Ein Sensor pro Kind mit dem Plan der aktuellen Woche.
+- Automatische Aktualisierung jede Stunde.
+- Anmeldung erneuern (Reauth), wenn das Passwort geändert wurde oder abgelaufen ist.
+- Kinder später bearbeiten, ohne die Integration neu einzurichten.
+
+## Voraussetzungen
+
+- Home Assistant (aktuelle Version).
+- Ein Eltern-Konto bei schule.dk mit Zugang zum Vertretungsplan.
+- Kein Zwei-Faktor-Login. Die Integration kann die Zwei-Faktor-Anmeldung nicht
+  abschließen.
+
+## Installation
+
+### Variante 1: Zip-Datei
+
+1. Lade `ha_schule_dk.zip` aus diesem Repository herunter.
+2. Entpacke die Datei. Du erhältst den Ordner `ha_schule_dk`.
+3. Kopiere den Ordner nach `/config/custom_components/`. Der Pfad muss danach so
+   aussehen: `/config/custom_components/ha_schule_dk/manifest.json`.
+4. Starte Home Assistant neu.
+5. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen** und suche nach
+   **ha_schule_dk**.
+
+### Variante 2: Dateien von Hand
+
+1. Lege den Ordner `/config/custom_components/ha_schule_dk/` an.
+2. Kopiere alle Dateien aus dem Stamm dieses Repositories hinein:
+   `__init__.py`, `api.py`, `config_flow.py`, `const.py`, `coordinator.py`,
+   `manifest.json`, `plan.py`, `sensor.py`, `strings.json` und den Ordner
+   `translations/`.
+3. Starte Home Assistant neu.
+4. Füge die Integration wie oben beschrieben hinzu.
+
+## Einrichtung
+
+### Schritt 1: Schule und Zugang
+
+![Dialog schule.dk Zugang](docs/einrichtung-schule.png)
+
+1. Wähle deine **Schule** aus der Liste.
+2. Gib deinen **Benutzernamen** und dein **Passwort** ein.
+3. Klicke auf **OK**.
+
+Die Integration prüft die Anmeldung und lädt danach die Kinder aus deinem Konto.
+
+### Schritt 2: Kinder auswählen
+
+![Dialog Kinder](docs/einrichtung-kinder.png)
+
+Wähle die Kinder aus, die hinzugefügt werden sollen, und klicke auf **OK**.
+
+> Hinweis: Der Screenshot zeigt eine ältere Version des Dialogs. In der aktuellen
+> Version stehen dort die Namen der Kinder aus deinem Konto zur Auswahl.
+
+Danach ist die Einrichtung fertig. Für jedes gewählte Kind entsteht ein Sensor.
+
+## Sensoren
+
+Jedes Kind bekommt einen Sensor mit dem Namen
+`Stundenplan <Name> (Aktuelle Woche)`, zum Beispiel
+`Stundenplan Ben Elias (Aktuelle Woche)`.
+
+- **Zustand:** `aktualisiert`
+- **Icon:** `mdi:calendar-clock`
+- **Gerät:** ein Dienst-Gerät `schule.dk` pro Konto
+
+### Attribute
+
+| Attribut | Bedeutung |
+| --- | --- |
+| `kind` | Anzeigename des Kindes, z. B. `Ben Elias` |
+| `schule` | Name der Schule aus dem Portal |
+| `rows` | Liste der Schulstunden der aktuellen Woche |
+| `last_update` | Zeitpunkt des letzten Abrufs, z. B. `2026-12-16 14:55:13.856200` |
+
+### Aufbau von `rows`
+
+Jede Zeile steht für eine Schulstunde (Pausen werden übersprungen):
+
+| Feld | Bedeutung |
+| --- | --- |
+| `time` | Stundennummer, z. B. `1.` |
+| `start` | Startzeit, z. B. `07:40` |
+| `end` | Endzeit, z. B. `08:25` |
+| `cells` | Liste mit fünf Zellen: Montag bis Freitag |
+| `subject_changes` | Objekt für Fachänderungen (derzeit immer leer) |
+
+Eine Zelle enthält den Text aus dem Plan. Mehrere Zeilen stehen untereinander,
+getrennt durch einen Zeilenumbruch. Eine leere Zelle bedeutet: keine Stunde.
+
+Beispiel für einen Sensor:
+
+```yaml
+kind: Ben Elias
+schule: Alstergymnasium
+rows:
+  - time: "1."
+    start: "07:40"
+    end: "08:25"
+    cells:
+      - "!---!"
+      - ""
+      - "WP\n107\nHk"
+      - ""
+      - ""
+    subject_changes: {}
+last_update: "2026-12-16 14:55:13.856200"
+```
+
+### Zeichen im Plan
+
+- `!---!` bedeutet: Die Stunde fällt aus.
+- Text zwischen Ausrufezeichen, z. B. `!Mathe 204 Mü!`, bedeutet: Änderung.
+- Ferien und Veranstaltungen stehen als Text in der Zelle.
+
+## Kinder bearbeiten
+
+1. Öffne **Einstellungen → Geräte & Dienste**.
+2. Klicke bei **ha_schule_dk** auf **Konfigurieren**.
+3. Wähle die Kinder neu aus und klicke auf **OK**.
+
+Die Integration lädt danach neu. Die Sensoren bereits eingerichteter Kinder behalten
+ihre ID.
+
+## Anmeldung erneuern
+
+Wenn das Passwort nicht mehr stimmt, zeigt Home Assistant eine Meldung zur erneuten
+Anmeldung. Klicke darauf und gib Benutzername und Passwort neu ein.
+
+## Aktualisierung
+
+Die Integration fragt schule.dk einmal pro Stunde ab. Das entspricht dem Zeitplan
+`cron(0 * * * *)` des ursprünglichen Skripts.
+
+Wenn der Plan für ein Kind nicht geladen werden kann, behält der Sensor die Daten
+vom letzten erfolgreichen Abruf. Wenn kein Kind geladen werden kann, zeigt der Sensor
+den Fehler in Home Assistant an.
+
+## Fehlerbehebung
+
+| Meldung | Ursache und Lösung |
+| --- | --- |
+| Anmeldung fehlgeschlagen | Benutzername oder Passwort ist falsch. Prüfe beide Eingaben. |
+| Verbindung zu schule.dk fehlgeschlagen | Prüfe die Schule und dein Netzwerk. |
+| Die Schulliste konnte nicht geladen werden | Prüfe dein Netzwerk und versuche es erneut. |
+| In diesem Konto wurden keine Kinder gefunden | Nutze ein Eltern-Konto. |
+| Zwei-Faktor-Anmeldung aktiv | Schalte die Zwei-Faktor-Anmeldung ab oder nutze ein Konto ohne sie. |
+| Wähle mindestens ein Kind aus | Setze mindestens einen Haken. |
+
+### Umbenennung von `schule_dk`
+
+Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattest:
+
+1. Entferne den alten Ordner `/config/custom_components/schule_dk/`.
+2. Lösche den alten Eintrag in Home Assistant unter **Geräte & Dienste**.
+3. Installiere `ha_schule_dk` wie oben beschrieben und richte es neu ein.
+
+## Dateien im Repository
+
+| Datei | Inhalt |
+| --- | --- |
+| `__init__.py` | Einrichtung und Neuladen der Integration |
+| `api.py` | Zugriff auf schule.dk (Login, Kinder, Stundenzeiten, Plan) |
+| `config_flow.py` | Dialoge für Einrichtung, Kinder und Anmeldung |
+| `const.py` | Schlüssel, Adressen und Abfrageintervall |
+| `coordinator.py` | Stündlicher Abruf und Fehlerbehandlung |
+| `plan.py` | Umwandlung des Plans in das Format von `rows` |
+| `sensor.py` | Sensoren und Attribute |
+| `manifest.json` | Metadaten der Integration |
+| `strings.json`, `translations/` | Texte für die Dialoge (Deutsch und Englisch) |
+| `ha_schule_dk.zip` | Fertiges Archiv für die Installation |
+| `docs/` | Screenshots für diese Anleitung |
+
+## Hinweise und Grenzen
+
+- Die Integration nutzt die gleichen Schnittstellen wie die Webseite von schule.dk.
+  Änderungen an schule.dk können die Integration brechen.
+- `subject_changes` ist derzeit immer leer.
+- Die Zwei-Faktor-Anmeldung wird nicht unterstützt.
+- Es werden nur die aktuelle Woche und nur der Vertretungsplan geladen.
+
+## Version
+
+Aktuelle Version: **1.5.0**
