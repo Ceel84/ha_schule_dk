@@ -3,8 +3,9 @@
   "name": "ha_schule_dk",
   "codeowners": [],
   "config_flow": true,
-  "documentation": "https://alstergym.schule.dk",
+  "documentation": "https://github.com/Ceel84/ha_schule_dk",
+  "issue_tracker": "https://github.com/Ceel84/ha_schule_dk/issues",
   "iot_class": "cloud_polling",
   "requirements": [],
-  "version": "1.5.0"
+  "version": "1.5.1"
 }

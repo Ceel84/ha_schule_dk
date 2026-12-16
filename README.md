@@ -8,6 +8,13 @@ aktuellen Woche an.
 
 > Inoffizielles Projekt. Es gehört nicht zu schule.dk.
 
+**Direkt in Home Assistant öffnen:**
+[ha_schule_dk in HACS öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ceel84&repository=ha_schule_dk&category=integration)
+
+Der Link öffnet das Repository in HACS. Wenn du das Repository noch nicht
+hinzugefügt hast, bietet Home Assistant an, es als benutzerdefiniertes Repository
+hinzuzufügen.
+
 ## Funktionen
 
 - Anmeldung mit Benutzername und Passwort über den HA-Dialog (keine Zugangsdaten in
@@ -28,7 +35,25 @@ aktuellen Woche an.
 
 ## Installation
 
-### Variante 1: Zip-Datei
+### Variante 1: HACS (benutzerdefiniertes Repository)
+
+Voraussetzung: HACS ist in Home Assistant installiert.
+
+1. Öffne **HACS** und gehe zu **Integrationen**.
+2. Klicke oben rechts auf die **drei Punkte** und wähle
+   **Benutzerdefinierte Repositories**.
+3. Trage diese URL ein: `https://github.com/Ceel84/ha_schule_dk`
+4. Wähle als Kategorie **Integration**.
+5. Klicke auf **Hinzufügen**.
+6. Suche in HACS nach **ha_schule_dk** und installiere die Integration.
+7. Starte Home Assistant neu.
+8. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen** und suche nach
+   **ha_schule_dk**.
+
+Alternativ kannst du den Link oben nutzen: Er öffnet das Repository direkt in
+Home Assistant und bietet das Hinzufügen als benutzerdefiniertes Repository an.
+
+### Variante 2: Zip-Datei
 
 1. Lade `ha_schule_dk.zip` aus diesem Repository herunter.
 2. Entpacke die Datei. Du erhältst den Ordner `ha_schule_dk`.
@@ -38,7 +63,7 @@ aktuellen Woche an.
 5. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen** und suche nach
    **ha_schule_dk**.
 
-### Variante 2: Dateien von Hand
+### Variante 3: Dateien von Hand
 
 1. Lege den Ordner `/config/custom_components/ha_schule_dk/` an.
 2. Kopiere alle Dateien aus dem Stamm dieses Repositories hinein:
@@ -184,6 +209,7 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 | `plan.py` | Umwandlung des Plans in das Format von `rows` |
 | `sensor.py` | Sensoren und Attribute |
 | `manifest.json` | Metadaten der Integration |
+| `hacs.json` | Metadaten für HACS |
 | `strings.json`, `translations/` | Texte für die Dialoge (Deutsch und Englisch) |
 | `ha_schule_dk.zip` | Fertiges Archiv für die Installation |
 | `docs/` | Screenshots für diese Anleitung |
@@ -198,4 +224,4 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 
 ## Version
 
-Aktuelle Version: **1.5.0**
+Aktuelle Version: **1.5.1**
