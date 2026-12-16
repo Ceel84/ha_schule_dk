@@ -261,14 +261,19 @@ class SchuleDkApi:
             raise SchuleDkApiError("Unerwartete Antwort für die Stundenzeiten")
         return [item for item in result if isinstance(item, dict)]
 
-    async def async_get_plan(self, token: str, child_id: str) -> Any:
-        """Return the substitution plan for one child."""
+    async def async_get_plan(
+        self, token: str, child_id: str, offset: int = 0
+    ) -> Any:
+        """Return the substitution plan for one child.
+
+        offset 0 is the current week, offset 1 is the next week.
+        """
         url = f"{self._base_url}/personal/module/plan/vertretungsplan"
         headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/json",
         }
-        params = {"kind": child_id, "offset": 0}
+        params = {"kind": child_id, "offset": offset}
         try:
             async with self._session.get(
                 url,

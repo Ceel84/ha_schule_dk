@@ -16,8 +16,12 @@ from .plan import build_rows
 
 _LOGGER = logging.getLogger(__name__)
 
-# coordinator.data maps child key -> {"rows": rows list, "last_update": datetime}
-SchuleDkData = dict[str, dict[str, Any]]
+# Offset 0 is the current week, offset 1 is the next week (same as the portal).
+WEEK_OFFSETS: dict[str, int] = {"current": 0, "next": 1}
+
+# coordinator.data maps child key -> {"current": week, "next": week}
+# and each week is {"rows": rows list, "last_update": datetime}
+SchuleDkData = dict[str, dict[str, dict[str, Any]]]
 
 
 class SchuleDkCoordinator(DataUpdateCoordinator[SchuleDkData]):
@@ -71,28 +75,35 @@ class SchuleDkCoordinator(DataUpdateCoordinator[SchuleDkData]):
         now = dt_util.now()
 
         for child_name, child_id in self.children.items():
-            try:
-                plan = await self.api.async_get_plan(token, child_id)
-            except SchuleDkAuthError as err:
-                raise ConfigEntryAuthFailed(
-                    f"Anmeldung bei schule.dk fehlgeschlagen: {err}"
-                ) from err
-            except SchuleDkApiError as err:
-                _LOGGER.warning(
-                    "Stundenplan für %s konnte nicht geladen werden: %s",
-                    child_name,
-                    err,
-                )
-                failed.append(child_name)
-                if child_name in previous:
-                    data[child_name] = previous[child_name]
-                continue
+            previous_child = previous.get(child_name, {})
+            child_data: dict[str, dict[str, Any]] = dict(previous_child)
+            for week_key, offset in WEEK_OFFSETS.items():
+                try:
+                    plan = await self.api.async_get_plan(
+                        token, child_id, offset
+                    )
+                except SchuleDkAuthError as err:
+                    raise ConfigEntryAuthFailed(
+                        f"Anmeldung bei schule.dk fehlgeschlagen: {err}"
+                    ) from err
+                except SchuleDkApiError as err:
+                    _LOGGER.warning(
+                        "Stundenplan (%s) für %s konnte nicht geladen werden: %s",
+                        week_key,
+                        child_name,
+                        err,
+                    )
+                    failed.append(child_name)
+                    continue
 
-            data[child_name] = {
-                "rows": build_rows(plan, intervals),
-                "last_update": now,
-            }
-            updated_any = True
+                child_data[week_key] = {
+                    "rows": build_rows(plan, intervals),
+                    "last_update": now,
+                }
+                updated_any = True
+
+            if child_data:
+                data[child_name] = child_data
 
         if not updated_any:
             raise UpdateFailed(

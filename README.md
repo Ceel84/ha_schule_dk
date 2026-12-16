@@ -21,7 +21,7 @@ hinzuzufügen.
   `secrets.yaml` oder in der Konfiguration).
 - Schule im Dialog auswählen. Die Liste kommt live von schule.dk.
 - Kinder nach dem Login aus dem Konto auswählen.
-- Ein Sensor pro Kind mit dem Plan der aktuellen Woche.
+- Zwei Sensoren pro Kind: Plan der aktuellen Woche und Plan der nächsten Woche.
 - Automatische Aktualisierung jede Stunde.
 - Anmeldung erneuern (Reauth), wenn das Passwort geändert wurde oder abgelaufen ist.
 - Kinder später bearbeiten, ohne die Integration neu einzurichten.
@@ -91,13 +91,16 @@ Die Integration prüft die Anmeldung und lädt danach die Kinder aus deinem Kont
 
 Wähle die Kinder aus, die hinzugefügt werden sollen, und klicke auf **OK**.
 
-Danach ist die Einrichtung fertig. Für jedes gewählte Kind entsteht ein Sensor.
+Danach ist die Einrichtung fertig. Für jedes gewählte Kind entstehen zwei Sensoren (aktuelle und nächste Woche).
 
 ## Sensoren
 
-Jedes Kind bekommt einen Sensor mit dem Namen
-`Stundenplan <Name> (Aktuelle Woche)`, zum Beispiel
-`Stundenplan Max Mustermann (Aktuelle Woche)`.
+Jedes Kind bekommt zwei Sensoren:
+
+- `Stundenplan <Name> (Aktuelle Woche)`, zum Beispiel
+  `Stundenplan Max Mustermann (Aktuelle Woche)`
+- `Stundenplan <Name> (Nächste Woche)`, zum Beispiel
+  `Stundenplan Max Mustermann (Nächste Woche)`
 
 - **Zustand:** `aktualisiert`
 - **Icon:** `mdi:calendar-clock`
@@ -109,7 +112,7 @@ Jedes Kind bekommt einen Sensor mit dem Namen
 | --- | --- |
 | `kind` | Anzeigename des Kindes, z. B. `Max Mustermann` |
 | `schule` | Name der Schule aus dem Portal |
-| `rows` | Liste der Schulstunden der aktuellen Woche |
+| `rows` | Liste der Schulstunden der Woche (aktuell oder nächste Woche) |
 | `last_update` | Zeitpunkt des letzten Abrufs, z. B. `2026-12-16 14:55:13.856200` |
 
 ### Aufbau von `rows`
@@ -169,7 +172,8 @@ Anmeldung. Klicke darauf und gib Benutzername und Passwort neu ein.
 ## Aktualisierung
 
 Die Integration fragt schule.dk einmal pro Stunde ab. Das entspricht dem Zeitplan
-`cron(0 * * * *)` des ursprünglichen Skripts.
+`cron(0 * * * *)` des ursprünglichen Skripts. Bei jedem Abruf werden die aktuelle
+Woche (`offset=0`) und die nächste Woche (`offset=1`) geladen.
 
 Wenn der Plan für ein Kind nicht geladen werden kann, behält der Sensor die Daten
 vom letzten erfolgreichen Abruf. Wenn kein Kind geladen werden kann, zeigt der Sensor
@@ -202,7 +206,7 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 | `api.py` | Zugriff auf schule.dk (Login, Kinder, Stundenzeiten, Plan) |
 | `config_flow.py` | Dialoge für Einrichtung, Kinder und Anmeldung |
 | `const.py` | Schlüssel, Adressen und Abfrageintervall |
-| `coordinator.py` | Stündlicher Abruf und Fehlerbehandlung |
+| `coordinator.py` | Stündlicher Abruf für aktuelle und nächste Woche, Fehlerbehandlung |
 | `plan.py` | Umwandlung des Plans in das Format von `rows` |
 | `sensor.py` | Sensoren und Attribute |
 | `manifest.json` | Metadaten der Integration |
@@ -217,11 +221,11 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
   Änderungen an schule.dk können die Integration brechen.
 - `subject_changes` ist derzeit immer leer.
 - Die Zwei-Faktor-Anmeldung wird nicht unterstützt.
-- Es werden nur die aktuelle Woche und nur der Vertretungsplan geladen.
+- Es werden nur die aktuelle und die nächste Woche und nur der Vertretungsplan geladen.
 
 ## Version
 
-Aktuelle Version: **1.0.0**
+Aktuelle Version: **1.1.0**
 
 Die Version folgt dem Schema `MAJOR.MINOR.PATCH`:
 
