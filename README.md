@@ -25,6 +25,8 @@ hinzuzufügen.
 - Zwei Sensoren pro Kind: Plan der aktuellen Woche und Plan der nächsten Woche.
 - Eigene Dashboard-Karte `schule-dk-plan-card` mit Tabelle und Einstellmöglichkeiten.
   Die Karte wird von der Integration automatisch geladen.
+- Kürzel im Plan umwandeln: Fächer (z. B. `MA` → `Mathe`) und Lehrer
+  (z. B. `Fy` → `Frau Yilmaz`).
 - Automatische Aktualisierung jede Stunde.
 - Anmeldung erneuern (Reauth), wenn das Passwort geändert wurde oder abgelaufen ist.
 - Kinder später bearbeiten, ohne die Integration neu einzurichten.
@@ -185,6 +187,13 @@ title: Stundenplan Max Mustermann
 show_times: true
 compact: false
 hide_empty_days: false
+subjects:
+  MA: Mathe
+  D: Deutsch
+  EN: Englisch
+teachers:
+  Fy: Frau Yilmaz
+  Ru: Herr Rupp
 ```
 
 ### Einstellungen
@@ -196,10 +205,34 @@ hide_empty_days: false
 | `show_times` | `true` | Spalte mit Stunde und Uhrzeit anzeigen |
 | `compact` | `false` | Kleine Schrift und wenig Abstand |
 | `hide_empty_days` | `false` | Tage ohne Einträge in dieser Woche ausblenden |
+| `subjects` | leer | Zuordnung Kürzel → Fachname, z. B. `MA: Mathe` |
+| `teachers` | leer | Zuordnung Kürzel → Name, z. B. `Fy: Frau Yilmaz` |
 
 Die Karte zeigt Spalten von Montag bis Freitag und eine Zeile pro Schulstunde.
 Jede Zelle zeigt den Text aus dem Plan. Bei schmalen Bildschirmen kannst du die
 Tabelle seitlich verschieben.
+
+### Kürzel umwandeln
+
+Mit `subjects` wandelst du Fächer-Kürzel um, mit `teachers` Lehrer-Kürzel. Die
+Zuordnung gilt für den ganzen Zelltext:
+
+- Steht das Kürzel allein in einer Zeile, ersetzt die Karte die ganze Zeile.
+- Steht das Kürzel in einer Zeile mit mehreren Wörtern, ersetzt die Karte nur das
+  Kürzel. Das funktioniert auch bei Änderungen mit Ausrufezeichen, z. B. `!MA!`.
+- Groß- und Kleinschreibung spielt keine Rolle.
+- Wenn ein Kürzel in beiden Listen steht, gilt die Zuordnung aus `subjects`.
+
+Im Karteneditor trägst du die Zuordnung in die Felder **Fächer** und **Lehrer** ein.
+Schreibe pro Zeile ein Kürzel und den Namen, getrennt durch `=` oder `:`, zum
+Beispiel:
+
+```text
+MA = Mathe
+D = Deutsch
+```
+
+Leere Zeilen und Zeilen mit `#` am Anfang werden ignoriert.
 
 Wenn der Sensor nicht verfügbar ist oder keine Einträge hat, zeigt die Karte eine
 kurze Meldung.
@@ -276,7 +309,7 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 
 ## Version
 
-Aktuelle Version: **1.2.0**
+Aktuelle Version: **1.3.0**
 
 Die Version folgt dem Schema `MAJOR.MINOR.PATCH`:
 

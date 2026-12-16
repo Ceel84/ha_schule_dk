@@ -11,6 +11,8 @@ const DEFAULTS = {
   show_times: true,
   compact: false,
   hide_empty_days: false,
+  subjects: {},
+  teachers: {},
 };
 
 const LABELS = {
@@ -19,6 +21,8 @@ const LABELS = {
   show_times: "Zeiten anzeigen",
   compact: "Kompakte Darstellung",
   hide_empty_days: "Leere Tage ausblenden",
+  subjects_text: "Fächer",
+  teachers_text: "Lehrer",
 };
 
 const HELPERS = {
@@ -26,6 +30,8 @@ const HELPERS = {
   title: "Leer lassen: Name des Kindes wird verwendet.",
   show_times: "Spalte mit Stunde und Uhrzeit anzeigen.",
   hide_empty_days: "Tage ohne Einträge in dieser Woche nicht anzeigen.",
+  subjects_text: "Eine Zeile pro Kürzel, z. B. MA = Mathe.",
+  teachers_text: "Eine Zeile pro Kürzel, z. B. Fy = Frau Yilmaz.",
 };
 
 const escapeHtml = (value) =>
@@ -45,6 +51,68 @@ const cellText = (row, index) => {
   const cells = row && Array.isArray(row.cells) ? row.cells : [];
   const value = cells[index];
   return value === null || value === undefined ? "" : String(value);
+};
+
+const parseMappingText = (text) => {
+  const map = {};
+  if (typeof text !== "string") return map;
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const match = line.match(/^([^=:]+?)\s*[=:]\s*(.+)$/);
+    if (!match) continue;
+    const key = match[1].trim();
+    const value = match[2].trim();
+    if (key && value) map[key] = value;
+  }
+  return map;
+};
+
+const formatMappingText = (map) => {
+  if (!map || typeof map !== "object" || Array.isArray(map)) return "";
+  return Object.entries(map)
+    .filter(
+      ([key, value]) =>
+        key && value !== null && value !== undefined && String(value).trim()
+    )
+    .map(([key, value]) => `${key} = ${value}`)
+    .join("\n");
+};
+
+const buildLookup = (subjects, teachers) => {
+  const lookup = new Map();
+  for (const map of [teachers, subjects]) {
+    if (!map || typeof map !== "object" || Array.isArray(map)) continue;
+    for (const [key, value] of Object.entries(map)) {
+      const k = String(key ?? "").trim().toLowerCase();
+      const v =
+        value === null || value === undefined ? "" : String(value).trim();
+      if (k && v) lookup.set(k, v);
+    }
+  }
+  return lookup;
+};
+
+const translateToken = (token, lookup) => {
+  const direct = lookup.get(token.toLowerCase());
+  if (direct !== undefined) return direct;
+  const match = token.match(/^([!]+)?(.*?)([!]+)?$/);
+  if (match && match[2]) {
+    const mapped = lookup.get(match[2].toLowerCase());
+    if (mapped !== undefined) {
+      return `${match[1] || ""}${mapped}${match[3] || ""}`;
+    }
+  }
+  return token;
+};
+
+const translateLine = (line, lookup) => {
+  if (!lookup.size) return line;
+  const trimmed = line.trim();
+  if (!trimmed) return line;
+  const whole = lookup.get(trimmed.toLowerCase());
+  if (whole !== undefined) return whole;
+  return line.replace(/\S+/g, (token) => translateToken(token, lookup));
 };
 
 const CARD_STYLES = `
@@ -189,6 +257,7 @@ class SchuleDkPlanCard extends HTMLElement {
       return;
     }
 
+    const lookup = buildLookup(this._config.subjects, this._config.teachers);
     const showTimes = this._config.show_times !== false;
     let dayIndexes = WEEKDAYS.map((_, index) => index);
     if (this._config.hide_empty_days) {
@@ -232,7 +301,10 @@ class SchuleDkPlanCard extends HTMLElement {
         const html = text
           ? text
               .split("\n")
-              .map((line) => `<div>${escapeHtml(line)}</div>`)
+              .map(
+                (line) =>
+                  `<div>${escapeHtml(translateLine(line, lookup))}</div>`
+              )
               .join("")
           : "";
         cells.push(`<td>${html}</td>`);
@@ -257,6 +329,7 @@ class SchuleDkPlanCardEditor extends HTMLElement {
     this._config = {};
     this._hass = null;
     this._form = null;
+    this._skipNextData = false;
   }
 
   set hass(hass) {
@@ -288,13 +361,26 @@ class SchuleDkPlanCardEditor extends HTMLElement {
         { name: "show_times", selector: { boolean: {} } },
         { name: "compact", selector: { boolean: {} } },
         { name: "hide_empty_days", selector: { boolean: {} } },
+        { name: "subjects_text", selector: { text: { multiline: true } } },
+        { name: "teachers_text", selector: { text: { multiline: true } } },
       ];
       form.computeLabel = (schema) => LABELS[schema.name] || schema.name;
       form.computeHelper = (schema) => HELPERS[schema.name] || "";
       form.addEventListener("value-changed", (event) => {
         event.stopPropagation();
-        const config = { ...this._config, ...event.detail.value };
+        const value = event.detail.value;
+        const config = {
+          ...this._config,
+          entity: value.entity,
+          title: value.title || "",
+          show_times: value.show_times !== false,
+          compact: value.compact === true,
+          hide_empty_days: value.hide_empty_days === true,
+          subjects: parseMappingText(value.subjects_text),
+          teachers: parseMappingText(value.teachers_text),
+        };
         this._config = config;
+        this._skipNextData = true;
         this.dispatchEvent(
           new CustomEvent("config-changed", {
             detail: { config },
@@ -307,7 +393,19 @@ class SchuleDkPlanCardEditor extends HTMLElement {
       this.shadowRoot.appendChild(form);
     }
     this._form.hass = this._hass;
-    this._form.data = this._config;
+    if (this._skipNextData) {
+      this._skipNextData = false;
+    } else {
+      this._form.data = {
+        entity: this._config.entity || "",
+        title: this._config.title || "",
+        show_times: this._config.show_times !== false,
+        compact: this._config.compact === true,
+        hide_empty_days: this._config.hide_empty_days === true,
+        subjects_text: formatMappingText(this._config.subjects),
+        teachers_text: formatMappingText(this._config.teachers),
+      };
+    }
   }
 }
 
