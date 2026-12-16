@@ -91,9 +91,6 @@ Die Integration prüft die Anmeldung und lädt danach die Kinder aus deinem Kont
 
 Wähle die Kinder aus, die hinzugefügt werden sollen, und klicke auf **OK**.
 
-> Hinweis: Der Screenshot zeigt eine ältere Version des Dialogs. In der aktuellen
-> Version stehen dort die Namen der Kinder aus deinem Konto zur Auswahl.
-
 Danach ist die Einrichtung fertig. Für jedes gewählte Kind entsteht ein Sensor.
 
 ## Sensoren
