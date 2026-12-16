@@ -27,6 +27,8 @@ hinzuzufügen.
   Die Karte wird von der Integration automatisch geladen.
 - Kürzel im Plan umwandeln: Fächer (z. B. `MA` → `Mathe`) und Lehrer
   (z. B. `Fy` → `Frau Yilmaz`).
+- Fächer in der Karte per Klick aus- und einblenden.
+- Farben für Vertretungen (`!...!`) und normale Fächer einstellen.
 - Automatische Aktualisierung jede Stunde.
 - Anmeldung erneuern (Reauth), wenn das Passwort geändert wurde oder abgelaufen ist.
 - Kinder später bearbeiten, ohne die Integration neu einzurichten.
@@ -187,6 +189,8 @@ title: Stundenplan Max Mustermann
 show_times: true
 compact: false
 hide_empty_days: false
+change_color: red
+normal_color: green
 subjects:
   MA: Mathe
   D: Deutsch
@@ -205,6 +209,8 @@ teachers:
 | `show_times` | `true` | Spalte mit Stunde und Uhrzeit anzeigen |
 | `compact` | `false` | Kleine Schrift und wenig Abstand |
 | `hide_empty_days` | `false` | Tage ohne Einträge in dieser Woche ausblenden |
+| `change_color` | `red` | Farbe für Einträge mit `!...!` (Vertretungen) |
+| `normal_color` | `green` | Farbe für Einträge ohne `!...!` (normale Fächer) |
 | `subjects` | leer | Zuordnung Kürzel → Fachname, z. B. `MA: Mathe` |
 | `teachers` | leer | Zuordnung Kürzel → Name, z. B. `Fy: Frau Yilmaz` |
 
@@ -233,6 +239,28 @@ D = Deutsch
 ```
 
 Leere Zeilen und Zeilen mit `#` am Anfang werden ignoriert.
+
+### Fächer ausblenden
+
+Über der Tabelle zeigt die Karte alle Fächer der Woche als Schaltflächen. Klicke auf
+ein Fach, um es auszublenden. Ein ausgeblendetes Fach ist durchgestrichen und
+schwächer dargestellt. Klicke erneut darauf, um es wieder einzublenden.
+
+Die Auswahl wird im Browser gespeichert und gilt nur für diese Karte auf diesem
+Gerät. Das Fach wird anhand der ersten Zeile einer Zelle erkannt, zum Beispiel
+`Mathe` in `Mathe / 204 / Mü` oder `Mathe` in `!Mathe 204 Mü!`.
+
+### Farben
+
+Die Karte füllt jede Zelle mit einer Farbe:
+
+- Einträge mit `!...!` (Vertretungen und Ausfälle) bekommen `change_color`.
+  Standard ist `red`.
+- Einträge ohne `!...!` (normale Fächer) bekommen `normal_color`.
+  Standard ist `green`.
+
+Gib eine CSS-Farbe an, zum Beispiel `red`, `green`, `#ff0000` oder `rgb(255, 0, 0)`.
+Die Schriftfarbe passt sich automatisch an, damit der Text lesbar bleibt.
 
 Wenn der Sensor nicht verfügbar ist oder keine Einträge hat, zeigt die Karte eine
 kurze Meldung.
@@ -309,7 +337,7 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 
 ## Version
 
-Aktuelle Version: **1.3.0**
+Aktuelle Version: **1.4.0**
 
 Die Version folgt dem Schema `MAJOR.MINOR.PATCH`:
 

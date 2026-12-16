@@ -13,6 +13,8 @@ const DEFAULTS = {
   hide_empty_days: false,
   subjects: {},
   teachers: {},
+  change_color: "red",
+  normal_color: "green",
 };
 
 const LABELS = {
@@ -23,6 +25,8 @@ const LABELS = {
   hide_empty_days: "Leere Tage ausblenden",
   subjects_text: "Fächer",
   teachers_text: "Lehrer",
+  change_color: "Farbe für Vertretungen",
+  normal_color: "Farbe für normale Fächer",
 };
 
 const HELPERS = {
@@ -32,6 +36,8 @@ const HELPERS = {
   hide_empty_days: "Tage ohne Einträge in dieser Woche nicht anzeigen.",
   subjects_text: "Eine Zeile pro Kürzel, z. B. MA = Mathe.",
   teachers_text: "Eine Zeile pro Kürzel, z. B. Fy = Frau Yilmaz.",
+  change_color: "CSS-Farbe für Einträge mit !...!, z. B. red oder #ff0000.",
+  normal_color: "CSS-Farbe für Einträge ohne !...!, z. B. green oder #00aa00.",
 };
 
 const escapeHtml = (value) =>
@@ -115,6 +121,81 @@ const translateLine = (line, lookup) => {
   return line.replace(/\S+/g, (token) => translateToken(token, lookup));
 };
 
+const subjectOfCell = (text, lookup) => {
+  if (!text) return "";
+  const firstLine =
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line !== "") || "";
+  if (!firstLine) return "";
+  const translated = translateLine(firstLine, lookup).trim();
+  const hasBang = translated.includes("!");
+  const cleaned = translated.replace(/^!+/, "").replace(/!+$/, "").trim();
+  if (!cleaned || cleaned === "---") return "";
+  return hasBang ? cleaned.split(/\s+/)[0] : cleaned;
+};
+
+const NAMED_COLORS = {
+  black: "#000000",
+  white: "#ffffff",
+  red: "#ff0000",
+  green: "#008000",
+  blue: "#0000ff",
+  yellow: "#ffff00",
+  orange: "#ffa500",
+  purple: "#800080",
+  gray: "#808080",
+  grey: "#808080",
+  pink: "#ffc0cb",
+  brown: "#a52a2a",
+  cyan: "#00ffff",
+  magenta: "#ff00ff",
+  lime: "#00ff00",
+  navy: "#000080",
+  teal: "#008080",
+  maroon: "#800000",
+  olive: "#808000",
+  silver: "#c0c0c0",
+  aqua: "#00ffff",
+  fuchsia: "#ff00ff",
+};
+
+const parseColorRgb = (color) => {
+  const value = String(color || "").trim().toLowerCase();
+  const hex = NAMED_COLORS[value] || value;
+  let match = hex.match(/^#([0-9a-f]{3})$/i);
+  if (match) {
+    return [0, 1, 2].map((index) =>
+      parseInt(match[1][index] + match[1][index], 16)
+    );
+  }
+  match = hex.match(/^#([0-9a-f]{6})([0-9a-f]{2})?$/i);
+  if (match) {
+    return [0, 2, 4].map((index) =>
+      parseInt(match[1].slice(index, index + 2), 16)
+    );
+  }
+  match = value.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/);
+  if (match) {
+    return [Number(match[1]), Number(match[2]), Number(match[3])];
+  }
+  return null;
+};
+
+const contrastTextColor = (color) => {
+  const rgb = parseColorRgb(color);
+  if (!rgb) return "var(--primary-text-color)";
+  const [r, g, b] = rgb.map((value) => {
+    const channel = Math.min(255, Math.max(0, value)) / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : Math.pow((channel + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 0.179 ? "#000000" : "#ffffff";
+};
+
 const CARD_STYLES = `
 :host { display: block; }
 ha-card { overflow: hidden; }
@@ -144,6 +225,21 @@ th.time, td.time { width: 1%; white-space: nowrap; }
 .time-name { font-weight: 600; }
 .time-range { font-size: 0.85em; color: var(--secondary-text-color); }
 .message { color: var(--secondary-text-color); font-size: 14px; padding: 4px 0; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip {
+  border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.4));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary-text-color);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+.chip:hover { background: var(--secondary-background-color, rgba(127, 127, 127, 0.12)); }
+.chip.hidden { opacity: 0.45; text-decoration: line-through; }
+.compact .chip { font-size: 11px; padding: 1px 8px; }
 .compact .card-header { padding: 8px 12px 2px; font-size: 1rem; }
 .compact .content { padding: 4px 12px 12px; }
 .compact th, .compact td { padding: 4px 6px; font-size: 12px; }
@@ -155,11 +251,28 @@ class SchuleDkPlanCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._config = {};
     this._hass = null;
+    this._hiddenSubjects = new Set();
+    this._hiddenLoaded = false;
 
     const style = document.createElement("style");
     style.textContent = CARD_STYLES;
     this._root = document.createElement("div");
     this.shadowRoot.append(style, this._root);
+    this._root.addEventListener("click", (event) => {
+      const target = event.target;
+      const button =
+        target && target.closest ? target.closest("[data-subject]") : null;
+      if (!button) return;
+      const subject = button.dataset.subject;
+      if (!subject) return;
+      if (this._hiddenSubjects.has(subject)) {
+        this._hiddenSubjects.delete(subject);
+      } else {
+        this._hiddenSubjects.add(subject);
+      }
+      this._saveHidden();
+      this._render();
+    });
   }
 
   static getConfigElement() {
@@ -184,8 +297,38 @@ class SchuleDkPlanCard extends HTMLElement {
     if (!config || !config.entity) {
       throw new Error("Bitte einen Sensor auswählen (entity).");
     }
+    const previousEntity = this._config.entity;
     this._config = { ...DEFAULTS, ...config };
+    if (!this._hiddenLoaded || this._config.entity !== previousEntity) {
+      this._hiddenSubjects = this._loadHidden();
+      this._hiddenLoaded = true;
+    }
     this._render();
+  }
+
+  _hiddenKey() {
+    return `schule-dk-plan-card:hidden:${this._config.entity}`;
+  }
+
+  _loadHidden() {
+    try {
+      const raw = window.localStorage.getItem(this._hiddenKey());
+      const list = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(list) ? list.map(String) : []);
+    } catch (error) {
+      return new Set();
+    }
+  }
+
+  _saveHidden() {
+    try {
+      window.localStorage.setItem(
+        this._hiddenKey(),
+        JSON.stringify([...this._hiddenSubjects])
+      );
+    } catch (error) {
+      // Ignore storage errors (private mode, disabled storage).
+    }
   }
 
   set hass(hass) {
@@ -258,20 +401,68 @@ class SchuleDkPlanCard extends HTMLElement {
     }
 
     const lookup = buildLookup(this._config.subjects, this._config.teachers);
+    const hidden = this._hiddenSubjects;
+    const subjectOf = (text) => subjectOfCell(text, lookup);
+    const visibleText = (row, index) => {
+      const text = cellText(row, index);
+      if (!text) return "";
+      const subject = subjectOf(text);
+      if (subject && hidden.has(subject)) return "";
+      return text;
+    };
+
+    const subjects = [];
+    const seenSubjects = new Set();
+    for (const row of rows) {
+      for (let index = 0; index < WEEKDAYS.length; index++) {
+        const subject = subjectOf(cellText(row, index));
+        if (subject && !seenSubjects.has(subject)) {
+          seenSubjects.add(subject);
+          subjects.push(subject);
+        }
+      }
+    }
+    subjects.sort((a, b) => a.localeCompare(b, "de"));
+
+    const filterBar = subjects.length
+      ? `<div class="filter-bar">${subjects
+          .map((subject) => {
+            const isHidden = hidden.has(subject);
+            return `<button type="button" class="chip${
+              isHidden ? " hidden" : ""
+            }" data-subject="${escapeHtml(subject)}" aria-pressed="${
+              isHidden ? "false" : "true"
+            }" title="${
+              isHidden ? "Einblenden" : "Ausblenden"
+            }">${escapeHtml(subject)}</button>`;
+          })
+          .join("")}</div>`
+      : "";
+
     const showTimes = this._config.show_times !== false;
     let dayIndexes = WEEKDAYS.map((_, index) => index);
     if (this._config.hide_empty_days) {
       dayIndexes = dayIndexes.filter((index) =>
-        rows.some((row) => cellText(row, index) !== "")
+        rows.some((row) => visibleText(row, index) !== "")
       );
     }
-    if (!dayIndexes.length) {
+    const hasVisible =
+      dayIndexes.length > 0 &&
+      rows.some((row) =>
+        dayIndexes.some((index) => visibleText(row, index) !== "")
+      );
+    if (!hasVisible) {
       this._root.innerHTML = this._card(
         title,
-        '<div class="message">Keine Einträge für diese Woche.</div>'
+        `${filterBar}<div class="message">Keine Einträge sichtbar.</div>`
       );
       return;
     }
+
+    const changeColor = this._config.change_color || DEFAULTS.change_color;
+    const normalColor = this._config.normal_color || DEFAULTS.normal_color;
+    const changeTextColor = contrastTextColor(changeColor);
+    const normalTextColor = contrastTextColor(normalColor);
 
     const headCells = [];
     if (showTimes) {
@@ -297,17 +488,25 @@ class SchuleDkPlanCard extends HTMLElement {
         cells.push(`<td class="time">${parts.join("")}</td>`);
       }
       for (const index of dayIndexes) {
-        const text = cellText(row, index);
+        const text = visibleText(row, index);
+        if (!text) {
+          cells.push("<td></td>");
+          continue;
+        }
+        const isChange = text.includes("!");
+        const color = isChange ? changeColor : normalColor;
+        const textColor = isChange ? changeTextColor : normalTextColor;
+        const style = ` style="background-color:${escapeHtml(
+          color
+        )};color:${escapeHtml(textColor)}"`;
         const html = text
-          ? text
-              .split("\n")
-              .map(
-                (line) =>
-                  `<div>${escapeHtml(translateLine(line, lookup))}</div>`
-              )
-              .join("")
-          : "";
-        cells.push(`<td>${html}</td>`);
+          .split("\n")
+          .map(
+            (line) =>
+              `<div>${escapeHtml(translateLine(line, lookup))}</div>`
+          )
+          .join("");
+        cells.push(`<td${style}>${html}</td>`);
       }
       return `<tr>${cells.join("")}</tr>`;
     });
@@ -318,7 +517,7 @@ class SchuleDkPlanCard extends HTMLElement {
         <tbody>${bodyRows.join("")}</tbody>
       </table>
     `;
-    this._root.innerHTML = this._card(title, table);
+    this._root.innerHTML = this._card(title, `${filterBar}${table}`);
   }
 }
 
@@ -361,6 +560,8 @@ class SchuleDkPlanCardEditor extends HTMLElement {
         { name: "show_times", selector: { boolean: {} } },
         { name: "compact", selector: { boolean: {} } },
         { name: "hide_empty_days", selector: { boolean: {} } },
+        { name: "change_color", selector: { text: {} } },
+        { name: "normal_color", selector: { text: {} } },
         { name: "subjects_text", selector: { text: { multiline: true } } },
         { name: "teachers_text", selector: { text: { multiline: true } } },
       ];
@@ -376,6 +577,8 @@ class SchuleDkPlanCardEditor extends HTMLElement {
           show_times: value.show_times !== false,
           compact: value.compact === true,
           hide_empty_days: value.hide_empty_days === true,
+          change_color: value.change_color || DEFAULTS.change_color,
+          normal_color: value.normal_color || DEFAULTS.normal_color,
           subjects: parseMappingText(value.subjects_text),
           teachers: parseMappingText(value.teachers_text),
         };
@@ -402,6 +605,8 @@ class SchuleDkPlanCardEditor extends HTMLElement {
         show_times: this._config.show_times !== false,
         compact: this._config.compact === true,
         hide_empty_days: this._config.hide_empty_days === true,
+        change_color: this._config.change_color || DEFAULTS.change_color,
+        normal_color: this._config.normal_color || DEFAULTS.normal_color,
         subjects_text: formatMappingText(this._config.subjects),
         teachers_text: formatMappingText(this._config.teachers),
       };
