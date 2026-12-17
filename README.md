@@ -1,5 +1,7 @@
 # ha_schule_dk
 
+[English version](README.en.md)
+
 Home-Assistant-Integration für den Vertretungsplan von **schule.dk**.
 
 Die Integration meldet sich mit deinem schule.dk-Zugang an, lädt einmal pro Stunde den
@@ -326,6 +328,7 @@ Frühere Versionen hießen `schule_dk`. Wenn du diese Version installiert hattes
 | `strings.json`, `translations/` | Texte für die Dialoge (Deutsch und Englisch) |
 | `ha_schule_dk.zip` | Fertiges Archiv für die Installation |
 | `docs/` | Screenshots für diese Anleitung |
+| `README.md`, `README.en.md` | Anleitung auf Deutsch und Englisch |
 
 ## Hinweise und Grenzen
 
